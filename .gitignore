@@ -1,0 +1,13 @@
+# Runtime output from Migrate-QumuloConfig.ps1 - transcripts/CSVs from real runs, not source
+Logs/
+
+# Pester
+TestResults/
+*.received.*
+
+# Editor/OS cruft
+.vs/
+.vscode/
+*.user
+Thumbs.db
+.DS_Store
