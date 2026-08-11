@@ -1,1 +1,4 @@
 * text=auto eol=crlf
+
+# Binary - never touch line endings here regardless of text=auto's detection.
+*.woff2 binary

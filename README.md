@@ -7,6 +7,9 @@ something needs to be undone.
 
 Works on both Windows PowerShell 5.1 and PowerShell 7+.
 
+There's also a [one-page cheat sheet](https://claude.ai/code/artifact/28af33f3-2776-4a85-ae6e-b69b4e790827)
+if PowerShell itself is new to you — see `docs/` for its source.
+
 ## Requirements
 
 - Network access from wherever this runs to the REST API (port 8000 by default) of both clusters.

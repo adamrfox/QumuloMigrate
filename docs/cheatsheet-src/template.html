@@ -1,0 +1,740 @@
+<title>QumuloMigrate Cheat Sheet</title>
+<style>
+  @font-face {
+    font-family: 'Plex Sans';
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+    src: url(data:font/woff2;base64,__PLEXSANSVAR__) format('woff2-variations'), url(data:font/woff2;base64,__PLEXSANSVAR__) format('woff2');
+  }
+  @font-face {
+    font-family: 'Plex Mono';
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url(data:font/woff2;base64,__PLEXMONO400__) format('woff2');
+  }
+  @font-face {
+    font-family: 'Plex Mono';
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+    src: url(data:font/woff2;base64,__PLEXMONO500__) format('woff2');
+  }
+  @font-face {
+    font-family: 'Plex Mono';
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+    src: url(data:font/woff2;base64,__PLEXMONO600__) format('woff2');
+  }
+
+  :root {
+    --paper: #EEF1F4;
+    --surface: #FFFFFF;
+    --surface-2: #F6F8FA;
+    --ink: #17212B;
+    --muted: #57677A;
+    --faint: #8494A6;
+    --line: #D7DEE5;
+    --line-soft: #E4E9EE;
+    --source: #A6631A;
+    --source-ink: #7A4A14;
+    --source-tint: #FBF1E1;
+    --source-line: #E9C88F;
+    --target: #0E7A8C;
+    --target-ink: #0B5F6E;
+    --target-tint: #E5F4F6;
+    --target-line: #A9DBE2;
+    --danger: #B23A2E;
+    --danger-tint: #FBEAE7;
+    --danger-line: #EEB7AE;
+    --ok: #3E7D4C;
+    --ok-tint: #EAF4EB;
+    --shadow: 0 1px 2px rgba(23,33,43,0.06), 0 6px 20px -8px rgba(23,33,43,0.12);
+    --radius: 8px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #121821;
+      --surface: #1A222D;
+      --surface-2: #1F2934;
+      --ink: #E7ECF2;
+      --muted: #9BAAB9;
+      --faint: #64768A;
+      --line: #2B3745;
+      --line-soft: #232E3A;
+      --source: #E2A03F;
+      --source-ink: #F0BA6C;
+      --source-tint: #2C2416;
+      --source-line: #4A3A1E;
+      --target: #52C4D9;
+      --target-ink: #7DD4E4;
+      --target-tint: #142831;
+      --target-line: #1F4550;
+      --danger: #E2604F;
+      --danger-tint: #2C1815;
+      --danger-line: #4A2620;
+      --ok: #6FBF8B;
+      --ok-tint: #142A1D;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px -10px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #121821;
+    --surface: #1A222D;
+    --surface-2: #1F2934;
+    --ink: #E7ECF2;
+    --muted: #9BAAB9;
+    --faint: #64768A;
+    --line: #2B3745;
+    --line-soft: #232E3A;
+    --source: #E2A03F;
+    --source-ink: #F0BA6C;
+    --source-tint: #2C2416;
+    --source-line: #4A3A1E;
+    --target: #52C4D9;
+    --target-ink: #7DD4E4;
+    --target-tint: #142831;
+    --target-line: #1F4550;
+    --danger: #E2604F;
+    --danger-tint: #2C1815;
+    --danger-line: #4A2620;
+    --ok: #6FBF8B;
+    --ok-tint: #142A1D;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px -10px rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Plex Sans', -apple-system, 'Segoe UI', sans-serif;
+    font-size: 15.5px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--target-line); color: var(--ink); }
+
+  a { color: inherit; }
+  code, .mono { font-family: 'Plex Mono', ui-monospace, Consolas, monospace; }
+
+  .wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: 48px;
+    font-size: 12.5px;
+  }
+  .topbar-mark {
+    font-family: 'Plex Mono', monospace;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .topbar-mark .dim { color: var(--faint); font-weight: 400; }
+  .topbar-nav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topbar-nav::-webkit-scrollbar { display: none; }
+  .topbar-nav a {
+    text-decoration: none;
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .topbar-nav a:hover { color: var(--ink); background: var(--surface-2); }
+  .topbar-nav a:focus-visible { outline: 2px solid var(--target); outline-offset: 1px; }
+
+  /* ---------- Header ---------- */
+  header.hero {
+    padding: 44px 0 30px;
+  }
+  .eyebrow {
+    font-family: 'Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  h1 {
+    font-family: 'Plex Sans', sans-serif;
+    font-weight: 700;
+    font-size: 30px;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    margin: 0 0 10px;
+    text-wrap: balance;
+  }
+  .dek {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 60ch;
+    margin: 0 0 18px;
+  }
+  .hero-path {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Plex Mono', monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+  .hero-path svg { flex: none; opacity: 0.6; }
+
+  /* ---------- Section scaffolding ---------- */
+  section { padding: 34px 0; border-top: 1px solid var(--line-soft); }
+  section:first-of-type { border-top: none; }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .sec-num {
+    font-family: 'Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--faint);
+    font-weight: 500;
+  }
+  h2 {
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.005em;
+  }
+  .sec-dek {
+    color: var(--muted);
+    font-size: 14.5px;
+    margin: 0 0 20px;
+    max-width: 62ch;
+  }
+
+  /* ---------- Rosetta strip ---------- */
+  .rosetta {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .rosetta-row {
+    display: contents;
+  }
+  .rosetta-cell {
+    background: var(--surface);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+  }
+  .rosetta-cell.linux { color: var(--muted); }
+  .rosetta-cell code { font-size: 12.5px; background: var(--surface-2); padding: 2px 6px; border-radius: 4px; }
+  .rosetta-arrow { color: var(--faint); flex: none; }
+
+  /* ---------- Steps ---------- */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 14px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .step:first-child { border-top: none; padding-top: 0; }
+  .step:last-child { padding-bottom: 0; }
+  .step-num {
+    font-family: 'Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--surface);
+    background: var(--ink);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+  .step-title {
+    font-weight: 600;
+    font-size: 14.5px;
+    margin: 0 0 3px;
+  }
+  .step-body { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+  .step-body strong { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Code blocks ---------- */
+  pre.code {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+    overflow-x: auto;
+    font-family: 'Plex Mono', monospace;
+    font-size: 13.3px;
+    line-height: 1.65;
+    box-shadow: var(--shadow);
+  }
+  pre.code.tight { box-shadow: none; }
+  .tok-flag { color: var(--target-ink); }
+  .tok-val { color: var(--ink); }
+  .tok-src { color: var(--source-ink); font-weight: 500; }
+  .tok-tgt { color: var(--target-ink); font-weight: 500; }
+  .tok-cmd { font-weight: 600; }
+  .tok-dim { color: var(--faint); }
+  .tok-danger { color: var(--danger); font-weight: 500; }
+
+  .code-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+  }
+  .code-label .title { font-weight: 600; font-size: 13.5px; }
+  .pill {
+    font-family: 'Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 3px 8px;
+    border-radius: 100px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .pill.dry { color: var(--ok); background: var(--ok-tint); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+  .pill.live { color: var(--danger); background: var(--danger-tint); border-color: var(--danger-line); }
+  .pill.src { color: var(--source-ink); background: var(--source-tint); border-color: var(--source-line); }
+  .pill.tgt { color: var(--target-ink); background: var(--target-tint); border-color: var(--target-line); }
+
+  /* ---------- Anatomy ---------- */
+  .anatomy-line {
+    font-family: 'Plex Mono', monospace;
+    font-size: 13.5px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 15px;
+    box-shadow: var(--shadow);
+  }
+  .anatomy-tok { padding: 1px 2px; border-radius: 3px; }
+  .anatomy-tok.h { background: color-mix(in srgb, var(--target) 16%, transparent); }
+  .anatomy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .anatomy-card {
+    border-left: 2px solid var(--target-line);
+    padding-left: 11px;
+  }
+  .anatomy-card .flag {
+    font-family: 'Plex Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--target-ink);
+    display: block;
+    margin-bottom: 3px;
+  }
+  .anatomy-card p { margin: 0; font-size: 12.8px; color: var(--muted); line-height: 1.5; }
+
+  /* ---------- Flag table ---------- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.3px; min-width: 560px; }
+  thead th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    font-weight: 600;
+    background: var(--surface-2);
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: top;
+    background: var(--surface);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.flag { font-family: 'Plex Mono', monospace; font-weight: 600; white-space: nowrap; color: var(--ink); }
+  td.desc { color: var(--muted); }
+  td.desc code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 12.4px; }
+
+  /* ---------- Recipe cards ---------- */
+  .recipes { display: flex; flex-direction: column; gap: 22px; }
+  .recipe-note { font-size: 13.3px; color: var(--muted); margin: 9px 0 0; }
+  .recipe-note strong { color: var(--ink); }
+
+  /* ---------- Two col ---------- */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  /* ---------- Gotcha list ---------- */
+  .gotchas { display: flex; flex-direction: column; gap: 14px; }
+  .gotcha {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 10px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .gotcha svg { margin-top: 2px; color: var(--danger); flex: none; }
+  .gotcha .g-title { font-weight: 600; font-size: 14px; margin: 0 0 4px; }
+  .gotcha .g-body { font-size: 13.3px; color: var(--muted); margin: 0; }
+  .gotcha.tip { border-color: var(--target-line); background: var(--target-tint); margin-top: 18px; }
+  .gotcha.tip svg { color: var(--target-ink); }
+  .gotcha .g-body code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 12.3px; }
+
+  /* ---------- Verified strip ---------- */
+  .verified-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px 16px;
+    margin-top: 16px;
+    padding: 11px 14px;
+    background: var(--ok-tint);
+    border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent);
+    border-radius: var(--radius);
+    font-size: 12.3px;
+  }
+  .verified-label {
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+  .verified-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--ok); white-space: nowrap; }
+  .verified-item svg { flex: none; }
+  .verified-sep { width: 1px; align-self: stretch; background: color-mix(in srgb, var(--ok) 30%, transparent); }
+
+  footer {
+    padding: 26px 0 10px;
+    color: var(--faint);
+    font-size: 12.3px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 620px) {
+    h1 { font-size: 25px; }
+    .rosetta { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .topbar-nav a { padding: 6px 8px; }
+    .anatomy-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { scroll-behavior: auto !important; }
+  }
+
+  html { scroll-behavior: smooth; }
+  section[id] { scroll-margin-top: 58px; }
+</style>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <span class="topbar-mark">QumuloMigrate<span class="dim">.cheatsheet</span></span>
+    <nav class="topbar-nav">
+      <a href="#model">Model</a>
+      <a href="#setup">Setup</a>
+      <a href="#anatomy">Anatomy</a>
+      <a href="#flags">Flags</a>
+      <a href="#recipes">Recipes</a>
+      <a href="#gotchas">Gotchas</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="hero">
+    <p class="eyebrow">PowerShell for a Linux person &middot; one page, keep it open</p>
+    <h1>Running QumuloMigrate without knowing PowerShell</h1>
+    <p class="dek">Everything you need to set up once and run a migration between two Qumulo clusters &mdash; source on the left in <span class="tok-src mono">amber</span>, target on the right in <span class="tok-tgt mono">teal</span>, throughout.</p>
+    <div class="hero-path">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 3.5h4l1.5 2H14v7a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.3"/></svg>
+      C:\Users\afox\qumulo_migrate\QumuloMigrate\
+    </div>
+    <div class="verified-strip">
+      <span class="verified-label">Verified live</span>
+      <span class="verified-item"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2 4.8 8.5 9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>NFS Exports</span>
+      <span class="verified-item"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2 4.8 8.5 9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>SMB Shares</span>
+      <span class="verified-item"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2 4.8 8.5 9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Snapshot Policies</span>
+      <span class="verified-item"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2 4.8 8.5 9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Quotas</span>
+      <span class="verified-sep"></span>
+      <span class="verified-item"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2 4.8 8.5 9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Migrate</span>
+      <span class="verified-item"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2 4.8 8.5 9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Backout</span>
+      <span class="verified-item"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2 4.8 8.5 9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Export/Import</span>
+    </div>
+  </header>
+
+  <section id="model">
+    <div class="sec-head"><h2>The mental model</h2></div>
+    <p class="sec-dek">Four PowerShell habits, translated once so the rest of this reads naturally.</p>
+    <div class="rosetta">
+      <div class="rosetta-cell"><code>Import-Module foo.psd1</code></div>
+      <div class="rosetta-cell linux"><span class="rosetta-arrow">&#8776;</span> <code>source lib.sh</code> &mdash; loads functions into your session, does nothing by itself</div>
+
+      <div class="rosetta-cell"><code>-WhatIf</code></div>
+      <div class="rosetta-cell linux"><span class="rosetta-arrow">&#8776;</span> <code>--dry-run</code> &mdash; shows what would happen, touches nothing</div>
+
+      <div class="rosetta-cell"><code>Verb-Noun</code> cmdlet</div>
+      <div class="rosetta-cell linux"><span class="rosetta-arrow">&#8776;</span> a subcommand, e.g. <code>Connect-QumuloCluster</code> &nbsp;=&nbsp; <code>connect</code></div>
+
+      <div class="rosetta-cell"><code>.cred.xml</code> file</div>
+      <div class="rosetta-cell linux"><span class="rosetta-arrow">&#8776;</span> a vault entry &mdash; encrypted to your Windows login, not portable</div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="sec-head"><span class="sec-num">01</span><h2>One-time setup</h2></div>
+    <p class="sec-dek">0&ndash;1 are once per machine, 2 is once per terminal, 3 is optional and once per cluster ever. Everything after this is just running the tool.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">0</div>
+        <div>
+          <p class="step-title">Open PowerShell 7, not the old one</p>
+          <p class="step-body">Windows ships two shells. Use <strong>pwsh</strong> &mdash; the modern, cross-platform one &mdash; not the legacy <code class="mono">powershell.exe</code>.</p>
+          <pre class="code tight mono">pwsh</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <p class="step-title">Allow local scripts to run</p>
+          <p class="step-body">Fresh machines block <code class="mono">.ps1</code> execution by default &mdash; think <code class="mono">chmod +x</code>, but as a system policy. One time, as the user who'll run this:</p>
+          <pre class="code tight mono">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <p class="step-title">Load the module</p>
+          <p class="step-body">Every new terminal (or put it in your profile):</p>
+          <pre class="code tight mono">Import-Module C:\Users\afox\qumulo_migrate\QumuloMigrate\QumuloMigrate.psd1</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <p class="step-title">Optional &mdash; save credentials once per cluster ever</p>
+          <p class="step-body">Pops a username/password prompt, then writes an encrypted file only <em>your Windows login on this machine</em> can decrypt. Skip this entirely if you'd rather not persist anything to disk &mdash; leaving <code class="mono">-CredentialPath</code> off a command prompts for that cluster's credentials interactively instead, every time, and the two approaches mix per-cluster in the same run.</p>
+          <pre class="code tight mono"><span class="tok-src">New-QumuloCredential</span> -ClusterName old-cluster -Path C:\creds\old.cred.xml
+<span class="tok-tgt">New-QumuloCredential</span> -ClusterName new-cluster -Path C:\creds\new.cred.xml</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="anatomy">
+    <div class="sec-head"><h2>Anatomy of a command</h2></div>
+    <p class="sec-dek">One real invocation, every flag labeled. The backtick <code class="mono">`</code> at end-of-line is just PowerShell's <code class="mono">\</code> &mdash; put it all on one line if you'd rather.</p>
+    <pre class="anatomy-line mono">.\Migrate-QumuloConfig.ps1 <span class="anatomy-tok h">-Action Migrate</span> <span class="anatomy-tok h">-ConfigType All</span> `
+    -SourceClusterName <span class="tok-src">old-cluster</span> -SourceBaseUri <span class="tok-src">https://qumulo-old:8000</span> -SourceCredentialPath <span class="tok-src">C:\creds\old.cred.xml</span> `
+    -TargetClusterName <span class="tok-tgt">new-cluster</span> -TargetBaseUri <span class="tok-tgt">https://qumulo-new:8000</span> -TargetCredentialPath <span class="tok-tgt">C:\creds\new.cred.xml</span> `
+    <span class="anatomy-tok h">-CreateMissingPaths</span> <span class="anatomy-tok h">-WhatIf</span></pre>
+    <div class="anatomy-grid">
+      <div class="anatomy-card"><span class="flag">-Action</span><p>Migrate, Backout, ExportOnly, or ImportOnly</p></div>
+      <div class="anatomy-card"><span class="flag">-ConfigType</span><p>NfsExports, SmbShares, SnapshotPolicies, Quotas, or All</p></div>
+      <div class="anatomy-card"><span class="flag" style="color:var(--source-ink)">-Source&hellip;</span><p>which cluster you're reading from, and its saved credential</p></div>
+      <div class="anatomy-card"><span class="flag" style="color:var(--target-ink)">-Target&hellip;</span><p>which cluster you're writing to, and its saved credential</p></div>
+      <div class="anatomy-card"><span class="flag">-CreateMissingPaths</span><p>auto-create target directories that don't exist yet</p></div>
+      <div class="anatomy-card"><span class="flag">-WhatIf</span><p>dry run &mdash; prints the plan, changes nothing</p></div>
+    </div>
+    <div class="gotcha tip">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5a4.5 4.5 0 0 0-2.5 8.24c.35.24.5.6.5.99V11h4v-.27c0-.39.15-.75.5-.99A4.5 4.5 0 0 0 8 1.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.25 13.25h3.5M6.75 14.5h2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      <div>
+        <p class="g-title">-Source<span class="mono">BaseUri</span> / -Target<span class="mono">BaseUri</span> are optional</p>
+        <p class="g-body">Skip them and they default to <code class="mono">https://&lt;ClusterName&gt;:8000</code> &mdash; i.e. the cluster name doubles as its hostname. Pass one explicitly whenever the real hostname/VIP differs, e.g. a name that isn't in DNS.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="flags">
+    <div class="sec-head"><h2>Full flag reference</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Flag</th><th>Values</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td class="flag">-Action</td><td class="mono desc">Migrate &middot; Backout &middot; ExportOnly &middot; ImportOnly</td><td class="desc">which of the four things to do</td></tr>
+          <tr><td class="flag">-ConfigType</td><td class="mono desc">NfsExports &middot; SmbShares &middot; SnapshotPolicies &middot; Quotas &middot; All</td><td class="desc">space-separated for more than one, e.g. <code>NfsExports SmbShares</code></td></tr>
+          <tr><td class="flag" style="color:var(--source-ink)">-SourceBaseUri</td><td class="mono desc">URL, optional</td><td class="desc">defaults to <code>https://&lt;SourceClusterName&gt;:8000</code> if omitted</td></tr>
+          <tr><td class="flag" style="color:var(--target-ink)">-TargetBaseUri</td><td class="mono desc">URL, optional</td><td class="desc">defaults to <code>https://&lt;TargetClusterName&gt;:8000</code> if omitted</td></tr>
+          <tr><td class="flag" style="color:var(--source-ink)">-SourceCredentialPath</td><td class="mono desc">file path, optional</td><td class="desc">omit to prompt for that cluster's credentials interactively instead</td></tr>
+          <tr><td class="flag" style="color:var(--target-ink)">-TargetCredentialPath</td><td class="mono desc">file path, optional</td><td class="desc">omit to prompt for that cluster's credentials interactively instead</td></tr>
+          <tr><td class="flag">-CreateMissingPaths</td><td class="mono desc">switch</td><td class="desc">create target directories that don't exist yet</td></tr>
+          <tr><td class="flag">-OnConflict</td><td class="mono desc">Skip (default) &middot; Overwrite</td><td class="desc">what to do when an item already exists on target</td></tr>
+          <tr><td class="flag">-BackoutScope</td><td class="mono desc">Tracked (default) &middot; All</td><td class="desc">Backout only: remove what this tool made, or everything of that type</td></tr>
+          <tr><td class="flag">-ExportPath</td><td class="mono desc">file path</td><td class="desc">ExportOnly's output file / ImportOnly's input file</td></tr>
+          <tr><td class="flag">-WhatIf</td><td class="mono desc">switch</td><td class="desc">dry run &mdash; changes nothing</td></tr>
+          <tr><td class="flag">-Force</td><td class="mono desc">switch</td><td class="desc">skip the confirmation prompt (Backout)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="recipes">
+    <div class="sec-head"><h2>Recipes</h2></div>
+    <p class="sec-dek">Copy, fill in your cluster names/URIs/cred paths, run.</p>
+    <div class="recipes">
+
+      <div>
+        <div class="code-label"><span class="title">Migrate &mdash; dry run first</span><span class="pill dry">changes nothing</span></div>
+        <pre class="code mono">.\Migrate-QumuloConfig.ps1 -Action Migrate -ConfigType All `
+    -SourceClusterName <span class="tok-src">old-cluster</span> -SourceBaseUri <span class="tok-src">https://qumulo-old:8000</span> -SourceCredentialPath <span class="tok-src">C:\creds\old.cred.xml</span> `
+    -TargetClusterName <span class="tok-tgt">new-cluster</span> -TargetBaseUri <span class="tok-tgt">https://qumulo-new:8000</span> -TargetCredentialPath <span class="tok-tgt">C:\creds\new.cred.xml</span> `
+    -CreateMissingPaths -WhatIf</pre>
+        <p class="recipe-note">Confirm this looks right, <strong>then re-run with <code class="mono">-WhatIf</code> removed</strong> to do it for real.</p>
+      </div>
+
+      <div>
+        <div class="code-label"><span class="title">Same thing, if the cluster names are also their hostnames</span><span class="pill dry">changes nothing</span></div>
+        <pre class="code mono">.\Migrate-QumuloConfig.ps1 -Action Migrate -ConfigType All `
+    -SourceClusterName <span class="tok-src">old-cluster</span> -SourceCredentialPath <span class="tok-src">C:\creds\old.cred.xml</span> `
+    -TargetClusterName <span class="tok-tgt">new-cluster</span> -TargetCredentialPath <span class="tok-tgt">C:\creds\new.cred.xml</span> `
+    -CreateMissingPaths -WhatIf</pre>
+        <p class="recipe-note">No <code class="mono">-BaseUri</code> flags &mdash; assumed <code class="tok-src mono">https://old-cluster:8000</code> and <code class="tok-tgt mono">https://new-cluster:8000</code>.</p>
+      </div>
+
+      <div>
+        <div class="code-label"><span class="title">No saved credential files at all</span><span class="pill dry">changes nothing</span></div>
+        <pre class="code mono">.\Migrate-QumuloConfig.ps1 -Action Migrate -ConfigType All `
+    -SourceClusterName <span class="tok-src">old-cluster</span> -TargetClusterName <span class="tok-tgt">new-cluster</span> `
+    -CreateMissingPaths -WhatIf</pre>
+        <p class="recipe-note">No <code class="mono">-SourceCredentialPath</code> / <code class="mono">-TargetCredentialPath</code> &mdash; prompts for each cluster's credentials interactively, nothing written to disk. Mix and match: pass one and omit the other to save one cluster's credentials but not the other's.</p>
+      </div>
+
+      <div>
+        <div class="code-label"><span class="title">Just NFS exports and SMB shares</span></div>
+        <pre class="code mono">.\Migrate-QumuloConfig.ps1 -Action Migrate -ConfigType NfsExports, SmbShares `
+    -SourceClusterName <span class="tok-src">old-cluster</span> -SourceBaseUri <span class="tok-src">https://qumulo-old:8000</span> -SourceCredentialPath <span class="tok-src">C:\creds\old.cred.xml</span> `
+    -TargetClusterName <span class="tok-tgt">new-cluster</span> -TargetBaseUri <span class="tok-tgt">https://qumulo-new:8000</span> -TargetCredentialPath <span class="tok-tgt">C:\creds\new.cred.xml</span> `
+    -CreateMissingPaths</pre>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="code-label"><span class="title">Stage: export</span><span class="pill src">source only</span></div>
+          <pre class="code mono">.\Migrate-QumuloConfig.ps1 -Action ExportOnly -ConfigType All `
+    -ExportPath C:\migration\export.json `
+    -SourceClusterName <span class="tok-src">old-cluster</span> -SourceBaseUri <span class="tok-src">https://qumulo-old:8000</span> `
+    -SourceCredentialPath <span class="tok-src">C:\creds\old.cred.xml</span></pre>
+        </div>
+        <div>
+          <div class="code-label"><span class="title">Stage: import later</span><span class="pill tgt">target only</span></div>
+          <pre class="code mono">.\Migrate-QumuloConfig.ps1 -Action ImportOnly -ConfigType All `
+    -ExportPath C:\migration\export.json -CreateMissingPaths `
+    -TargetClusterName <span class="tok-tgt">new-cluster</span> -TargetBaseUri <span class="tok-tgt">https://qumulo-new:8000</span> `
+    -TargetCredentialPath <span class="tok-tgt">C:\creds\new.cred.xml</span></pre>
+        </div>
+      </div>
+      <p class="recipe-note" style="margin-top:-8px">Use this pair when both clusters aren't reachable from the same place at the same time.</p>
+
+      <div>
+        <div class="code-label"><span class="title">Backout &mdash; undo what this tool created</span><span class="pill live">destructive</span></div>
+        <pre class="code mono">.\Migrate-QumuloConfig.ps1 -Action Backout -ConfigType SmbShares -BackoutScope Tracked -WhatIf `
+    -TargetClusterName <span class="tok-tgt">new-cluster</span> -TargetBaseUri <span class="tok-tgt">https://qumulo-new:8000</span> -TargetCredentialPath <span class="tok-tgt">C:\creds\new.cred.xml</span></pre>
+        <p class="recipe-note"><code class="mono">-BackoutScope Tracked</code> (default, shown here) only removes what this tool itself created. <code class="mono">-BackoutScope All</code> removes <strong>every</strong> item of that type on the target &mdash; drop <code class="mono">-WhatIf</code> and add <code class="mono">-Force</code> only once you mean it.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="gotchas">
+    <div class="sec-head"><h2>Output &amp; gotchas</h2></div>
+    <div class="gotchas">
+      <div class="gotcha">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1 15 14H1L8 1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6v3.5M8 11.5v.01" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <div>
+          <p class="g-title">&ldquo;running scripts is disabled on this system&rdquo;</p>
+          <p class="g-body">You skipped step 1. Run <code class="mono">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once, in the same user account that'll run the migration.</p>
+        </div>
+      </div>
+      <div class="gotcha">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1 15 14H1L8 1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6v3.5M8 11.5v.01" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <div>
+          <p class="g-title">Credential file doesn't work on another machine</p>
+          <p class="g-body">That's by design &mdash; it's encrypted to your Windows login + machine (DPAPI), not just a password file. Re-run <code class="mono">New-QumuloCredential</code> on whichever box actually runs the migration.</p>
+        </div>
+      </div>
+      <div class="gotcha">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1 15 14H1L8 1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6v3.5M8 11.5v.01" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <div>
+          <p class="g-title">Where did the results go?</p>
+          <p class="g-body">Every run writes a transcript + a per-item CSV (Created/Updated/Skipped/Failed, with reason) to <code class="mono">QumuloMigrate\Logs\</code>, unless you pointed <code class="mono">-LogPath</code> elsewhere.</p>
+        </div>
+      </div>
+      <div class="gotcha">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1 15 14H1L8 1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6v3.5M8 11.5v.01" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <div>
+          <p class="g-title">Something 400s against a cluster running a different Core version</p>
+          <p class="g-body">This was built and tested against one specific pair of clusters &mdash; a different Qumulo Core version could return a slightly different shape. <code class="mono">Scripts\Dump-QumuloRaw.ps1 -ClusterName &lt;name&gt; -CredentialPath &lt;cred&gt; -Path /v1/files/quotas/</code> dumps the real, unprocessed JSON from any endpoint so a mismatch is obvious immediately instead of a guessing game.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>QumuloMigrate &middot; internal reference</span>
+    <span>Source <span class="tok-src mono">&#9679;</span> amber &nbsp;&nbsp; Target <span class="tok-tgt mono">&#9679;</span> teal, throughout</span>
+  </footer>
+
+</div>
