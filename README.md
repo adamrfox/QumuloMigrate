@@ -19,12 +19,17 @@ Works on both Windows PowerShell 5.1 and PowerShell 7+.
 ```powershell
 Import-Module .\QumuloMigrate\QumuloMigrate.psd1
 
-# One-time, per cluster: prompts for username/password and saves an encrypted credential file.
-# The file is DPAPI-encrypted to the current Windows user + machine — it cannot be copied
+# Optional, one-time per cluster: prompts for username/password and saves an encrypted credential
+# file. The file is DPAPI-encrypted to the current Windows user + machine — it cannot be copied
 # elsewhere and used; re-run this on whichever machine will actually run the migration.
 New-QumuloCredential -ClusterName old-cluster -Path C:\creds\old.cred.xml
 New-QumuloCredential -ClusterName new-cluster -Path C:\creds\new.cred.xml
 ```
+
+Saving a credential file is optional — if you'd rather not persist anything to disk, skip this and
+just leave `-SourceCredentialPath`/`-TargetCredentialPath` off the commands below; the script
+prompts for that cluster's credentials interactively instead. The two approaches can be mixed
+per-cluster in the same run.
 
 ## Usage
 
@@ -51,6 +56,10 @@ combination of `NfsExports`, `SmbShares`, `SnapshotPolicies`, `Quotas`, or `All`
     -SourceClusterName old-cluster -SourceBaseUri https://qumulo-old:8000 -SourceCredentialPath C:\creds\old.cred.xml `
     -TargetClusterName new-cluster -TargetBaseUri https://qumulo-new:8000 -TargetCredentialPath C:\creds\new.cred.xml `
     -CreateMissingPaths
+
+# No saved credential files — prompts for each cluster's credentials interactively instead
+.\QumuloMigrate\Scripts\Migrate-QumuloConfig.ps1 -Action Migrate -ConfigType All `
+    -SourceClusterName old-cluster -TargetClusterName new-cluster -CreateMissingPaths
 ```
 
 ### Staged / offline migration
