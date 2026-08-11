@@ -11,7 +11,9 @@
       ImportOnly - read a previously exported JSON file and push it to the target.
 
     Run New-QumuloCredential once per cluster before using this script, to create the encrypted
-    credential files -SourceCredentialPath / -TargetCredentialPath point to.
+    credential files -SourceCredentialPath / -TargetCredentialPath point to - or leave the
+    relevant -CredentialPath out entirely and this prompts for credentials interactively instead,
+    without saving anything to disk.
 
     .EXAMPLE
     # One-time setup
@@ -53,6 +55,12 @@
         -SourceClusterName old-cluster -SourceCredentialPath C:\creds\old.cred.xml `
         -TargetClusterName new-cluster -TargetCredentialPath C:\creds\new.cred.xml `
         -CreateMissingPaths
+
+    .EXAMPLE
+    # -SourceCredentialPath / -TargetCredentialPath both omitted -> prompts for each cluster's
+    # credentials interactively, nothing saved to disk
+    .\Migrate-QumuloConfig.ps1 -Action Migrate -ConfigType All `
+        -SourceClusterName old-cluster -TargetClusterName new-cluster -CreateMissingPaths
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -102,25 +110,24 @@ function Assert-RequiredParam {
 
 switch ($Action) {
     # -SourceBaseUri / -TargetBaseUri are intentionally not required here: if omitted,
-    # Connect-QumuloCluster defaults each to "https://<ClusterName>:8000".
+    # Connect-QumuloCluster defaults each to "https://<ClusterName>:8000". Likewise
+    # -Source/TargetCredentialPath aren't required - omitting one just means Connect-QumuloClusterForCli
+    # prompts for that cluster's credentials interactively instead of reading a saved file.
     'Migrate' {
-        'SourceClusterName', 'SourceCredentialPath',
-        'TargetClusterName', 'TargetCredentialPath' | ForEach-Object {
+        'SourceClusterName', 'TargetClusterName' | ForEach-Object {
             Assert-RequiredParam -Name $_ -Value (Get-Variable -Name $_ -ValueOnly) -Action $Action
         }
     }
     'Backout' {
-        'TargetClusterName', 'TargetCredentialPath' | ForEach-Object {
-            Assert-RequiredParam -Name $_ -Value (Get-Variable -Name $_ -ValueOnly) -Action $Action
-        }
+        Assert-RequiredParam -Name 'TargetClusterName' -Value $TargetClusterName -Action $Action
     }
     'ExportOnly' {
-        'SourceClusterName', 'SourceCredentialPath', 'ExportPath' | ForEach-Object {
+        'SourceClusterName', 'ExportPath' | ForEach-Object {
             Assert-RequiredParam -Name $_ -Value (Get-Variable -Name $_ -ValueOnly) -Action $Action
         }
     }
     'ImportOnly' {
-        'TargetClusterName', 'TargetCredentialPath', 'ExportPath' | ForEach-Object {
+        'TargetClusterName', 'ExportPath' | ForEach-Object {
             Assert-RequiredParam -Name $_ -Value (Get-Variable -Name $_ -ValueOnly) -Action $Action
         }
     }
@@ -129,6 +136,35 @@ switch ($Action) {
 # --- Module + logging setup ---
 $moduleManifest = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'QumuloMigrate.psd1'
 Import-Module -Name $moduleManifest -Force
+
+function Connect-QumuloClusterForCli {
+    # Thin wrapper choosing between the module's -CredentialPath and -Credential parameter sets:
+    # a saved credential file if one was given, or an interactive Get-Credential prompt (nothing
+    # written to disk) if not.
+    param(
+        [Parameter(Mandatory)]
+        [string]$ClusterName,
+        [string]$BaseUri,
+        [string]$CredentialPath
+    )
+
+    $connectParams = @{ ClusterName = $ClusterName }
+    if ($BaseUri) { $connectParams.BaseUri = $BaseUri }
+
+    if ($CredentialPath) {
+        $connectParams.CredentialPath = $CredentialPath
+    }
+    else {
+        Write-Host "No saved credential path given for '$ClusterName' - prompting (not saved to disk)." -ForegroundColor Yellow
+        $cred = Get-Credential -Message "Credentials for Qumulo cluster '$ClusterName'"
+        if (-not $cred) {
+            throw "QumuloMigrate: no credentials entered for '$ClusterName' - cancelled at the prompt."
+        }
+        $connectParams.Credential = $cred
+    }
+
+    return Connect-QumuloCluster @connectParams
+}
 
 if (-not $LogPath) {
     $logDir = Join-Path -Path $PSScriptRoot -ChildPath '..\Logs'
@@ -146,11 +182,11 @@ try {
 
     if ($SourceClusterName) {
         Write-Host "Connecting to source cluster '$SourceClusterName'..." -ForegroundColor Cyan
-        $source = Connect-QumuloCluster -ClusterName $SourceClusterName -BaseUri $SourceBaseUri -CredentialPath $SourceCredentialPath
+        $source = Connect-QumuloClusterForCli -ClusterName $SourceClusterName -BaseUri $SourceBaseUri -CredentialPath $SourceCredentialPath
     }
     if ($TargetClusterName) {
         Write-Host "Connecting to target cluster '$TargetClusterName'..." -ForegroundColor Cyan
-        $target = Connect-QumuloCluster -ClusterName $TargetClusterName -BaseUri $TargetBaseUri -CredentialPath $TargetCredentialPath
+        $target = Connect-QumuloClusterForCli -ClusterName $TargetClusterName -BaseUri $TargetBaseUri -CredentialPath $TargetCredentialPath
     }
 
     $results = switch ($Action) {
