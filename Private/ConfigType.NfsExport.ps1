@@ -5,7 +5,7 @@
         [pscustomobject]$Connection
     )
 
-    return Get-QumuloPaginatedList -Connection $Connection -Path '/v2/nfs/exports/'
+    return Get-QumuloPaginatedList -Connection $Connection -Path '/v2/nfs/exports/' -ActivityLabel 'NFS exports'
 }
 
 function Get-QumuloNfsExportKey {

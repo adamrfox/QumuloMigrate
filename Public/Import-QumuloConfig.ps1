@@ -15,6 +15,12 @@
         (including parent directories). Without this, items whose path is missing are skipped and
         reported, not treated as a fatal error.
 
+        .PARAMETER IncludeKeys
+        Restricts the run to source items whose natural key is in this list - everything else is
+        recorded as Action=Skipped/Reason='Deselected in UI' rather than processed. Meant for a GUI
+        (or any caller) that lets a user narrow a run below whole-config-type granularity; omit it
+        (the default, $null) to process every source item, matching the CLI's existing behavior.
+
         .OUTPUTS
         One result object per processed item: ConfigType, Key, Action (Created/Updated/Skipped/Failed),
         Reason. Intended to drive both the console summary and the log/CSV in the CLI wrapper.
@@ -48,7 +54,9 @@
         [ValidateSet('Skip', 'Overwrite')]
         [string]$OnConflict = 'Skip',
 
-        [string]$ManifestPath
+        [string]$ManifestPath,
+
+        [string[]]$IncludeKeys
     )
 
     $types = Resolve-QumuloConfigTypeList -ConfigType $ConfigType
@@ -81,28 +89,9 @@
 
         Write-Verbose "QumuloMigrate: importing $($sourceItems.Count) $($handler.Label)(s) into '$($TargetConnection.ClusterName)'."
 
-        $existingItems = & $handler.Get -Connection $TargetConnection
-        $existingByKey = @{}
-        foreach ($existing in $existingItems) {
-            # SnapshotPolicies/Quotas key off a derived property (DirectoryPath) that only
-            # ConvertToPayload adds - it's never present on the raw item Get- returns. Without
-            # resolving it here the same way, every existing item gets a $null key, conflict
-            # detection never matches anything, and -OnConflict Overwrite (or even the default
-            # Skip) silently never engages for these two types - confirmed against a real cluster:
-            # quota creation just kept failing "already exists" instead of skipping or overwriting.
-            $keyedItem = if ($handler.ConvertNeedsConnection) {
-                & $handler.ConvertToPayload -Connection $TargetConnection -Item $existing
-            }
-            else {
-                $existing
-            }
-            if (-not $keyedItem) { continue }
-
-            $k = & $handler.GetKey -Item $keyedItem
-            # $existingByKey's value stays the *original* $existing (it still has .id, which the
-            # converted payload doesn't - that's what Overwrite needs to know what to delete).
-            if ($k) { $existingByKey[$k] = $existing }
-        }
+        # See Get-QumuloExistingByKey's own notes for why this can't just call $handler.Get and key
+        # off the raw item - SnapshotPolicies/Quotas need the ConvertToPayload round-trip first.
+        $existingByKey = Get-QumuloExistingByKey -Handler $handler -Connection $TargetConnection
 
         foreach ($sourceItem in $sourceItems) {
             $key = & $handler.GetKey -Item $sourceItem
@@ -123,6 +112,13 @@
                 $result.Reason = 'Could not determine a natural key for this item (unexpected API response shape) - see GitHub issue / report to maintainer.'
                 $results.Add($result)
                 Write-Warning "QumuloMigrate: skipped a $($handler.Label) with no resolvable key - its source item didn't have the expected identifying field."
+                continue
+            }
+
+            if ($null -ne $IncludeKeys -and $key -notin $IncludeKeys) {
+                $result.Action = 'Skipped'
+                $result.Reason = 'Deselected in UI'
+                $results.Add($result)
                 continue
             }
 
@@ -174,5 +170,15 @@
         }
     }
 
-    return $results
+    Write-Progress -Activity 'QumuloMigrate' -Completed
+
+    # Write-Output -NoEnumerate, not `return $results`: a bare `return`/pipeline output of an
+    # IEnumerable gets unrolled item-by-item, so a run with exactly one result reassembles on the
+    # caller's side as a single bare PSCustomObject instead of a 1-element collection. PowerShell 7+
+    # masks this - it added a synthetic .Count/.Length on every object, scalars included, so
+    # $results.Count still reads 1 - but Windows PowerShell 5.1 has no such fallback: $results.Count
+    # on that bare object is $null, silently falsy, and callers like the CLI wrapper's
+    # `if ($results -and $results.Count)` skip the summary/CSV entirely for a single-item run.
+    # Confirmed by running the test suite under Windows PowerShell 5.1, where PS7 had been masking it.
+    Write-Output -NoEnumerate $results
 }

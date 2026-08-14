@@ -81,12 +81,62 @@ Describe 'Invoke-QumuloApi' {
             }
 
             Mock Invoke-RestMethod {
-                $resp = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::NotFound)
-                $ex = [Microsoft.PowerShell.Commands.HttpResponseException]::new('Not Found', $resp)
+                # Not the real HttpResponseException/HttpResponseMessage types on purpose: those
+                # live in System.Net.Http, which Windows PowerShell 5.1 doesn't load by default (the
+                # real Invoke-RestMethod under 5.1 throws a WebException instead, shaped
+                # differently again) - constructing either for real here would make this fixture
+                # engine-specific. The module only reads .Exception.Response.StatusCode, so a plain
+                # exception with that one property attached exercises the same code path on both
+                # PS5.1 and PS7+.
+                $ex = [System.Exception]::new('Not Found')
+                $ex | Add-Member -MemberType NoteProperty -Name Response -Value ([pscustomobject]@{ StatusCode = [System.Net.HttpStatusCode]::NotFound })
                 throw $ex
             }
 
             { Invoke-QumuloApi -Connection $connection -Method GET -Path '/v1/files/resolve' -AllowNotFound } | Should -Not -Throw
+        }
+    }
+
+    It 'passes a timeout to Invoke-RestMethod so a stalled connection fails instead of hanging forever (regression: a real run once sat on one listing call for days with no timeout at all)' {
+        InModuleScope QumuloMigrate {
+            $connection = [pscustomobject]@{
+                ClusterName = 'target'
+                BaseUri     = 'https://qumulo.example.com:8000'
+                Token       = 'test-token'
+            }
+            # Whichever parameter name(s) this PowerShell build's real Invoke-RestMethod actually
+            # takes - see Get-QumuloTimeoutParams - not a hardcoded '-TimeoutSec' assumption.
+            $expectedKeys = (Get-QumuloTimeoutParams -TimeoutSec 999).Keys
+
+            Mock Invoke-RestMethod {
+                foreach ($k in $expectedKeys) {
+                    (Get-Variable -Name $k -ValueOnly -ErrorAction SilentlyContinue) | Should -BeGreaterThan 0
+                }
+                [pscustomobject]@{ entries = @() }
+            }
+
+            Invoke-QumuloApi -Connection $connection -Method GET -Path '/v1/files/quotas/' | Out-Null
+            Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+        }
+    }
+
+    It 'lets a caller override the default timeout' {
+        InModuleScope QumuloMigrate {
+            $connection = [pscustomobject]@{
+                ClusterName = 'target'
+                BaseUri     = 'https://qumulo.example.com:8000'
+                Token       = 'test-token'
+            }
+            $expectedKeys = (Get-QumuloTimeoutParams -TimeoutSec 999).Keys
+
+            Mock Invoke-RestMethod {
+                foreach ($k in $expectedKeys) {
+                    (Get-Variable -Name $k -ValueOnly -ErrorAction SilentlyContinue) | Should -Be 5
+                }
+                [pscustomobject]@{ entries = @() }
+            }
+
+            Invoke-QumuloApi -Connection $connection -Method GET -Path '/v1/files/quotas/' -TimeoutSec 5 | Out-Null
         }
     }
 

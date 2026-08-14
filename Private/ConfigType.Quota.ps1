@@ -9,7 +9,7 @@
     # quota ID) — there's no separate identifier to strip later, just the id/limit pair.
     # Confirmed against a real cluster: this endpoint wraps its list as {"quotas": [...]}, not
     # {"entries": [...]} like the other three config types.
-    return Get-QumuloPaginatedList -Connection $Connection -Path '/v1/files/quotas/' -WrapperProperty 'quotas'
+    return Get-QumuloPaginatedList -Connection $Connection -Path '/v1/files/quotas/' -WrapperProperty 'quotas' -ActivityLabel 'quotas'
 }
 
 function Get-QumuloQuotaKey {

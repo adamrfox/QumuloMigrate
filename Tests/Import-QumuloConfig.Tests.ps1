@@ -154,6 +154,53 @@ Describe 'Import-QumuloConfig conflict handling' {
     }
 }
 
+Describe 'Import-QumuloConfig -IncludeKeys (GUI per-item selection)' {
+    It 'skips items not in -IncludeKeys, tagged Deselected in UI, and does not process them' {
+        InModuleScope QumuloMigrate {
+            $manifestPath = Join-Path $TestDrive 'includekeys.manifest.json'
+            $target = [pscustomobject]@{ ClusterName = 'target'; BaseUri = 'https://target:8000'; Token = 'x' }
+            $configData = [pscustomobject]@{
+                NfsExports = @(
+                    [pscustomobject]@{ export_path = '/data/keep'; fs_path = '/data/keep' }
+                    [pscustomobject]@{ export_path = '/data/drop'; fs_path = '/data/drop' }
+                )
+            }
+
+            Mock Get-QumuloNfsExport { @() }
+            Mock New-QumuloNfsExport { [pscustomobject]@{ id = '100'; export_path = $Payload.export_path } }
+
+            $results = Import-QumuloConfig -ConfigData $configData -TargetConnection $target `
+                -ConfigType NfsExports -ManifestPath $manifestPath -IncludeKeys @('/data/keep')
+
+            ($results | Where-Object { $_.Key -eq '/data/keep' }).Action | Should -Be 'Created'
+            ($results | Where-Object { $_.Key -eq '/data/drop' }).Action | Should -Be 'Skipped'
+            ($results | Where-Object { $_.Key -eq '/data/drop' }).Reason | Should -Be 'Deselected in UI'
+            Should -Invoke New-QumuloNfsExport -Times 1 -Exactly
+        }
+    }
+
+    It 'processes every item when -IncludeKeys is not given, unchanged from before' {
+        InModuleScope QumuloMigrate {
+            $manifestPath = Join-Path $TestDrive 'noincludekeys.manifest.json'
+            $target = [pscustomobject]@{ ClusterName = 'target'; BaseUri = 'https://target:8000'; Token = 'x' }
+            $configData = [pscustomobject]@{
+                NfsExports = @(
+                    [pscustomobject]@{ export_path = '/data/a'; fs_path = '/data/a' }
+                    [pscustomobject]@{ export_path = '/data/b'; fs_path = '/data/b' }
+                )
+            }
+
+            Mock Get-QumuloNfsExport { @() }
+            Mock New-QumuloNfsExport { [pscustomobject]@{ id = '100'; export_path = $Payload.export_path } }
+
+            $results = Import-QumuloConfig -ConfigData $configData -TargetConnection $target `
+                -ConfigType NfsExports -ManifestPath $manifestPath
+
+            Should -Invoke New-QumuloNfsExport -Times 2 -Exactly
+        }
+    }
+}
+
 Describe 'Import-QumuloConfig conflict detection for derived-key config types (regression: quota create kept failing "already exists" instead of skipping/overwriting)' {
     It 'detects a conflict for Quotas, whose natural key (DirectoryPath) only exists on the *converted* payload, not the raw existing item' {
         InModuleScope QumuloMigrate {

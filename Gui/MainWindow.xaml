@@ -1,0 +1,637 @@
+<Window
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="QumuloMigrate" Height="700" Width="1180" MinHeight="560" MinWidth="900"
+    WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="BgBrush" Color="#F3F1EC"/>
+        <SolidColorBrush x:Key="PaperBrush" Color="#FDFCFA"/>
+        <SolidColorBrush x:Key="InkBrush" Color="#201E1A"/>
+        <SolidColorBrush x:Key="InkSoftBrush" Color="#55524A"/>
+        <SolidColorBrush x:Key="InkFaintBrush" Color="#8A8579"/>
+        <SolidColorBrush x:Key="LineBrush" Color="#D8D3C7"/>
+        <SolidColorBrush x:Key="SourceBrush" Color="#A8660C"/>
+        <SolidColorBrush x:Key="SourceSoftBrush" Color="#F4E3C8"/>
+        <SolidColorBrush x:Key="TargetBrush" Color="#0F7267"/>
+        <SolidColorBrush x:Key="TargetSoftBrush" Color="#D9EDE9"/>
+        <SolidColorBrush x:Key="NewBrush" Color="#2F7D3A"/>
+        <SolidColorBrush x:Key="NewSoftBrush" Color="#DCEFDD"/>
+        <SolidColorBrush x:Key="WarnBrush" Color="#B3491C"/>
+        <SolidColorBrush x:Key="WarnSoftBrush" Color="#F8E2D3"/>
+        <SolidColorBrush x:Key="DangerBrush" Color="#A3271F"/>
+        <SolidColorBrush x:Key="DangerSoftBrush" Color="#F6DCDA"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#2F6FB0"/>
+
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource InkFaintBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style x:Key="PanelBorder" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource PaperBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style x:Key="GhostButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="{StaticResource DangerBrush}"/>
+        </Style>
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="2"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="5,4"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,7"/>
+        </Style>
+        <Style TargetType="PasswordBox">
+            <Setter Property="Padding" Value="5,4"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,7"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,0,0,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,14,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="LogBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#1B1A17"/>
+            <Setter Property="Foreground" Value="#D7D2C4"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style x:Key="SelectionGrid" TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="CanUserDeleteRows" Value="False"/>
+            <Setter Property="CanUserReorderColumns" Value="False"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="RowHeight" Value="28"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource BgBrush}"/>
+            <Setter Property="AlternationCount" Value="2"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Background="{StaticResource BgBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TabControl x:Name="MainTabs" Grid.Row="0" Margin="8" Background="Transparent" BorderThickness="0">
+
+            <!-- ============================== MIGRATE ============================== -->
+            <TabItem Header="Migrate">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="260"/>
+                        <RowDefinition Height="140"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Source credentials -->
+                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PanelBorder}" BorderThickness="1,3,1,1" BorderBrush="{StaticResource SourceBrush}" Margin="0,0,5,10">
+                        <StackPanel>
+                            <TextBlock Text="SOURCE" Style="{StaticResource SectionLabel}" Foreground="{StaticResource SourceBrush}"/>
+                            <TextBlock Text="Cluster name" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="MigrateSourceClusterName"/>
+                            <TextBlock Text="Base URI (optional)" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="MigrateSourceBaseUri"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="MigrateSourceCredFileRadio" GroupName="MigrateSourceCred" Content="Saved credential file" IsChecked="True"/>
+                                <RadioButton x:Name="MigrateSourceCredEnterRadio" GroupName="MigrateSourceCred" Content="Enter now"/>
+                            </StackPanel>
+                            <Grid x:Name="MigrateSourceCredFilePanel">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="MigrateSourceCredPath" Grid.Column="0"/>
+                                <Button x:Name="MigrateSourceCredBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                            </Grid>
+                            <StackPanel x:Name="MigrateSourceCredEnterPanel" Visibility="Collapsed">
+                                <TextBlock Text="Username" Style="{StaticResource SectionLabel}"/>
+                                <TextBox x:Name="MigrateSourceUsername"/>
+                                <TextBlock Text="Password" Style="{StaticResource SectionLabel}"/>
+                                <PasswordBox x:Name="MigrateSourcePassword"/>
+                                <CheckBox x:Name="MigrateSourceRemember" Content="Remember for next time" Margin="0,2,0,4"/>
+                                <Grid x:Name="MigrateSourceSavePathPanel" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="MigrateSourceSavePath" Grid.Column="0"/>
+                                    <Button x:Name="MigrateSourceSavePathBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Target credentials -->
+                    <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource PanelBorder}" BorderThickness="1,3,1,1" BorderBrush="{StaticResource TargetBrush}" Margin="5,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="TARGET" Style="{StaticResource SectionLabel}" Foreground="{StaticResource TargetBrush}"/>
+                            <TextBlock Text="Cluster name" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="MigrateTargetClusterName"/>
+                            <TextBlock Text="Base URI (optional)" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="MigrateTargetBaseUri"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="MigrateTargetCredFileRadio" GroupName="MigrateTargetCred" Content="Saved credential file" IsChecked="True"/>
+                                <RadioButton x:Name="MigrateTargetCredEnterRadio" GroupName="MigrateTargetCred" Content="Enter now"/>
+                            </StackPanel>
+                            <Grid x:Name="MigrateTargetCredFilePanel">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="MigrateTargetCredPath" Grid.Column="0"/>
+                                <Button x:Name="MigrateTargetCredBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                            </Grid>
+                            <StackPanel x:Name="MigrateTargetCredEnterPanel" Visibility="Collapsed">
+                                <TextBlock Text="Username" Style="{StaticResource SectionLabel}"/>
+                                <TextBox x:Name="MigrateTargetUsername"/>
+                                <TextBlock Text="Password" Style="{StaticResource SectionLabel}"/>
+                                <PasswordBox x:Name="MigrateTargetPassword"/>
+                                <CheckBox x:Name="MigrateTargetRemember" Content="Remember for next time" Margin="0,2,0,4"/>
+                                <Grid x:Name="MigrateTargetSavePathPanel" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="MigrateTargetSavePath" Grid.Column="0"/>
+                                    <Button x:Name="MigrateTargetSavePathBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Config types + options -->
+                    <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Style="{StaticResource PanelBorder}">
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,40,0">
+                                <TextBlock Text="CONFIG TYPES" Style="{StaticResource SectionLabel}"/>
+                                <CheckBox x:Name="MigrateTypeNfs" Content="NFS Exports" IsChecked="True"/>
+                                <CheckBox x:Name="MigrateTypeSmb" Content="SMB Shares" IsChecked="True"/>
+                                <CheckBox x:Name="MigrateTypeSnapshot" Content="Snapshot Policies" IsChecked="True"/>
+                                <CheckBox x:Name="MigrateTypeQuota" Content="Quotas" IsChecked="True"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="OPTIONS" Style="{StaticResource SectionLabel}"/>
+                                <CheckBox x:Name="MigrateCreateMissingPaths" Content="Create missing paths"/>
+                                <TextBlock Text="On conflict" Style="{StaticResource SectionLabel}" Margin="0,4,0,4"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="MigrateConflictSkip" GroupName="MigrateConflict" Content="Skip" IsChecked="True"/>
+                                    <RadioButton x:Name="MigrateConflictOverwrite" GroupName="MigrateConflict" Content="Overwrite"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Actions -->
+                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button x:Name="MigratePreviewButton" Content="Preview" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                        <Button x:Name="MigrateRunButton" Content="Run" Style="{StaticResource PrimaryButton}" IsEnabled="False"/>
+                        <TextBlock Text="Run unlocks after a Preview" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{StaticResource InkFaintBrush}" FontSize="11"/>
+                    </StackPanel>
+
+                    <!-- Selection list -->
+                    <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <Button x:Name="MigrateSelectAll" Content="Select all" Style="{StaticResource LinkButton}"/>
+                                <TextBlock Text=" · " Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                                <Button x:Name="MigrateSelectNone" Content="None" Style="{StaticResource LinkButton}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="MigrateSelectionCount" DockPanel.Dock="Right" Text="0 of 0 selected" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DataGrid x:Name="MigrateGrid" Grid.Row="1" Style="{StaticResource SelectionGrid}">
+                            <DataGrid.Columns>
+                                <DataGridCheckBoxColumn Header="" Binding="{Binding Selected, Mode=TwoWay}" Width="34"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding Label}" Width="110" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="*" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90" IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+
+                    <!-- Log -->
+                    <Grid Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,10,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="LOG" Style="{StaticResource SectionLabel}"/>
+                        <TextBox x:Name="MigrateLog" Grid.Row="1" Style="{StaticResource LogBox}"/>
+                    </Grid>
+                </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ============================== BACKOUT ============================== -->
+            <TabItem Header="Backout">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="260"/>
+                        <RowDefinition Height="140"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource PanelBorder}" BorderThickness="1,3,1,1" BorderBrush="{StaticResource TargetBrush}" MaxWidth="420" HorizontalAlignment="Left">
+                        <StackPanel>
+                            <TextBlock Text="TARGET" Style="{StaticResource SectionLabel}" Foreground="{StaticResource TargetBrush}"/>
+                            <TextBlock Text="Cluster name" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="BackoutClusterName"/>
+                            <TextBlock Text="Base URI (optional)" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="BackoutBaseUri"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="BackoutCredFileRadio" GroupName="BackoutCred" Content="Saved credential file" IsChecked="True"/>
+                                <RadioButton x:Name="BackoutCredEnterRadio" GroupName="BackoutCred" Content="Enter now"/>
+                            </StackPanel>
+                            <Grid x:Name="BackoutCredFilePanel">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="BackoutCredPath" Grid.Column="0"/>
+                                <Button x:Name="BackoutCredBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                            </Grid>
+                            <StackPanel x:Name="BackoutCredEnterPanel" Visibility="Collapsed">
+                                <TextBlock Text="Username" Style="{StaticResource SectionLabel}"/>
+                                <TextBox x:Name="BackoutUsername"/>
+                                <TextBlock Text="Password" Style="{StaticResource SectionLabel}"/>
+                                <PasswordBox x:Name="BackoutPassword"/>
+                                <CheckBox x:Name="BackoutRemember" Content="Remember for next time" Margin="0,2,0,4"/>
+                                <Grid x:Name="BackoutSavePathPanel" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="BackoutSavePath" Grid.Column="0"/>
+                                    <Button x:Name="BackoutSavePathBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="1" Style="{StaticResource PanelBorder}">
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,40,0">
+                                <TextBlock Text="CONFIG TYPES" Style="{StaticResource SectionLabel}"/>
+                                <CheckBox x:Name="BackoutTypeNfs" Content="NFS Exports"/>
+                                <CheckBox x:Name="BackoutTypeSmb" Content="SMB Shares" IsChecked="True"/>
+                                <CheckBox x:Name="BackoutTypeSnapshot" Content="Snapshot Policies"/>
+                                <CheckBox x:Name="BackoutTypeQuota" Content="Quotas"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="SCOPE" Style="{StaticResource SectionLabel}"/>
+                                <RadioButton x:Name="BackoutScopeTracked" GroupName="BackoutScope" Content="Tracked - only what this tool created" IsChecked="True"/>
+                                <RadioButton x:Name="BackoutScopeAll" GroupName="BackoutScope" Content="All - every item of this type on target"/>
+                                <CheckBox x:Name="BackoutForce" Content="Force (skip confirmation)" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="BackoutDangerCallout" Grid.Row="2" Background="{StaticResource DangerSoftBrush}" BorderBrush="{StaticResource DangerBrush}" BorderThickness="0,0,0,0" Padding="10" Margin="0,0,0,10" Visibility="Collapsed">
+                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource DangerBrush}">
+                            <Run FontWeight="Bold" Text="Scope: All."/>
+                            <Run Text="Every candidate below will be deleted from the target unless you uncheck it."/>
+                        </TextBlock>
+                    </Border>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button x:Name="BackoutPreviewButton" Content="Preview" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                        <Button x:Name="BackoutRunButton" Content="Delete selected" Style="{StaticResource DangerButton}" IsEnabled="False"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="4">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <Button x:Name="BackoutSelectAll" Content="Select all" Style="{StaticResource LinkButton}"/>
+                                <TextBlock Text=" · " Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                                <Button x:Name="BackoutSelectNone" Content="None" Style="{StaticResource LinkButton}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="BackoutSelectionCount" DockPanel.Dock="Right" Text="0 of 0 selected" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DataGrid x:Name="BackoutGrid" Grid.Row="1" Style="{StaticResource SelectionGrid}">
+                            <DataGrid.Columns>
+                                <DataGridCheckBoxColumn Header="" Binding="{Binding Selected, Mode=TwoWay}" Width="34"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding Label}" Width="110" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="*" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90" IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+
+                    <Grid Grid.Row="5" Margin="0,10,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="LOG" Style="{StaticResource SectionLabel}"/>
+                        <TextBox x:Name="BackoutLog" Grid.Row="1" Style="{StaticResource LogBox}"/>
+                    </Grid>
+                </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ============================== EXPORT ============================== -->
+            <TabItem Header="Export">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="260"/>
+                        <RowDefinition Height="140"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource PanelBorder}" BorderThickness="1,3,1,1" BorderBrush="{StaticResource SourceBrush}" MaxWidth="420" HorizontalAlignment="Left">
+                        <StackPanel>
+                            <TextBlock Text="SOURCE" Style="{StaticResource SectionLabel}" Foreground="{StaticResource SourceBrush}"/>
+                            <TextBlock Text="Cluster name" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="ExportClusterName"/>
+                            <TextBlock Text="Base URI (optional)" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="ExportBaseUri"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="ExportCredFileRadio" GroupName="ExportCred" Content="Saved credential file" IsChecked="True"/>
+                                <RadioButton x:Name="ExportCredEnterRadio" GroupName="ExportCred" Content="Enter now"/>
+                            </StackPanel>
+                            <Grid x:Name="ExportCredFilePanel">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ExportCredPath" Grid.Column="0"/>
+                                <Button x:Name="ExportCredBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                            </Grid>
+                            <StackPanel x:Name="ExportCredEnterPanel" Visibility="Collapsed">
+                                <TextBlock Text="Username" Style="{StaticResource SectionLabel}"/>
+                                <TextBox x:Name="ExportUsername"/>
+                                <TextBlock Text="Password" Style="{StaticResource SectionLabel}"/>
+                                <PasswordBox x:Name="ExportPassword"/>
+                                <CheckBox x:Name="ExportRemember" Content="Remember for next time" Margin="0,2,0,4"/>
+                                <Grid x:Name="ExportSavePathPanel" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ExportSavePath" Grid.Column="0"/>
+                                    <Button x:Name="ExportSavePathBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="1" Style="{StaticResource PanelBorder}">
+                        <StackPanel>
+                            <TextBlock Text="WRITE TO" Style="{StaticResource SectionLabel}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ExportPath" Grid.Column="0"/>
+                                <Button x:Name="ExportPathBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                            </Grid>
+                            <TextBlock Text="CONFIG TYPES" Style="{StaticResource SectionLabel}" Margin="0,6,0,4"/>
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox x:Name="ExportTypeNfs" Content="NFS Exports" IsChecked="True" Margin="0,0,16,5"/>
+                                <CheckBox x:Name="ExportTypeSmb" Content="SMB Shares" IsChecked="True" Margin="0,0,16,5"/>
+                                <CheckBox x:Name="ExportTypeSnapshot" Content="Snapshot Policies" IsChecked="True" Margin="0,0,16,5"/>
+                                <CheckBox x:Name="ExportTypeQuota" Content="Quotas" IsChecked="True" Margin="0,0,16,5"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button x:Name="ExportDiscoverButton" Content="Discover" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                        <Button x:Name="ExportRunButton" Content="Export selected" Style="{StaticResource PrimaryButton}" IsEnabled="False"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="4">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <Button x:Name="ExportSelectAll" Content="Select all" Style="{StaticResource LinkButton}"/>
+                                <TextBlock Text=" · " Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                                <Button x:Name="ExportSelectNone" Content="None" Style="{StaticResource LinkButton}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="ExportSelectionCount" DockPanel.Dock="Right" Text="0 of 0 selected" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DataGrid x:Name="ExportGrid" Grid.Row="1" Style="{StaticResource SelectionGrid}">
+                            <DataGrid.Columns>
+                                <DataGridCheckBoxColumn Header="" Binding="{Binding Selected, Mode=TwoWay}" Width="34"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding Label}" Width="110" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="*" IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+
+                    <Grid Grid.Row="5" Margin="0,10,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="LOG" Style="{StaticResource SectionLabel}"/>
+                        <TextBox x:Name="ExportLog" Grid.Row="1" Style="{StaticResource LogBox}"/>
+                    </Grid>
+                </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ============================== IMPORT ============================== -->
+            <TabItem Header="Import">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="260"/>
+                        <RowDefinition Height="140"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource PanelBorder}">
+                        <StackPanel>
+                            <TextBlock Text="READ FROM" Style="{StaticResource SectionLabel}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ImportPath" Grid.Column="0"/>
+                                <Button x:Name="ImportPathBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="1" Style="{StaticResource PanelBorder}" BorderThickness="1,3,1,1" BorderBrush="{StaticResource TargetBrush}" MaxWidth="420" HorizontalAlignment="Left">
+                        <StackPanel>
+                            <TextBlock Text="TARGET" Style="{StaticResource SectionLabel}" Foreground="{StaticResource TargetBrush}"/>
+                            <TextBlock Text="Cluster name" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="ImportClusterName"/>
+                            <TextBlock Text="Base URI (optional)" Style="{StaticResource SectionLabel}"/>
+                            <TextBox x:Name="ImportBaseUri"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="ImportCredFileRadio" GroupName="ImportCred" Content="Saved credential file" IsChecked="True"/>
+                                <RadioButton x:Name="ImportCredEnterRadio" GroupName="ImportCred" Content="Enter now"/>
+                            </StackPanel>
+                            <Grid x:Name="ImportCredFilePanel">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ImportCredPath" Grid.Column="0"/>
+                                <Button x:Name="ImportCredBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                            </Grid>
+                            <StackPanel x:Name="ImportCredEnterPanel" Visibility="Collapsed">
+                                <TextBlock Text="Username" Style="{StaticResource SectionLabel}"/>
+                                <TextBox x:Name="ImportUsername"/>
+                                <TextBlock Text="Password" Style="{StaticResource SectionLabel}"/>
+                                <PasswordBox x:Name="ImportPassword"/>
+                                <CheckBox x:Name="ImportRemember" Content="Remember for next time" Margin="0,2,0,4"/>
+                                <Grid x:Name="ImportSavePathPanel" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ImportSavePath" Grid.Column="0"/>
+                                    <Button x:Name="ImportSavePathBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource GhostButton}" Margin="5,0,0,7"/>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource PanelBorder}">
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox x:Name="ImportCreateMissingPaths" Content="Create missing paths" Margin="0,0,30,0"/>
+                            <StackPanel>
+                                <TextBlock Text="On conflict" Style="{StaticResource SectionLabel}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="ImportConflictSkip" GroupName="ImportConflict" Content="Skip" IsChecked="True"/>
+                                    <RadioButton x:Name="ImportConflictOverwrite" GroupName="ImportConflict" Content="Overwrite"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button x:Name="ImportLoadButton" Content="Load file" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                        <Button x:Name="ImportRunButton" Content="Import selected" Style="{StaticResource PrimaryButton}" IsEnabled="False"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="4">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <Button x:Name="ImportSelectAll" Content="Select all" Style="{StaticResource LinkButton}"/>
+                                <TextBlock Text=" · " Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                                <Button x:Name="ImportSelectNone" Content="None" Style="{StaticResource LinkButton}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="ImportSelectionCount" DockPanel.Dock="Right" Text="0 of 0 selected" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DataGrid x:Name="ImportGrid" Grid.Row="1" Style="{StaticResource SelectionGrid}">
+                            <DataGrid.Columns>
+                                <DataGridCheckBoxColumn Header="" Binding="{Binding Selected, Mode=TwoWay}" Width="34"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding Label}" Width="110" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="*" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90" IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+
+                    <Grid Grid.Row="5" Margin="0,10,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="LOG" Style="{StaticResource SectionLabel}"/>
+                        <TextBox x:Name="ImportLog" Grid.Row="1" Style="{StaticResource LogBox}"/>
+                    </Grid>
+                </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+        </TabControl>
+
+        <!-- ============================== STATUS BAR ============================== -->
+        <Border Grid.Row="1" Background="#EAE6DB" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="12,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusText" Grid.Column="0" Text="Not connected" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StatusVersion" Grid.Column="1" Text="QumuloMigrate" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                <Button x:Name="ExitButton" Grid.Column="2" Content="Exit" Style="{StaticResource GhostButton}" Padding="10,3" FontSize="11" Margin="16,0,0,0"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

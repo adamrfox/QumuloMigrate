@@ -15,6 +15,14 @@
         Skips the confirmation prompt. Without it, this cmdlet's normal -Confirm behavior applies
         (on for high-impact operations); combine with -WhatIf first to preview.
 
+        .PARAMETER IncludeKeys
+        Restricts the run to candidates whose natural key is in this list - everything else is
+        recorded as Action=Skipped/Reason='Deselected in UI' rather than removed. Meant for a GUI
+        (or any caller) that lets a user narrow a backout below whole-scope granularity; omit it
+        (the default, $null) to consider every candidate, matching the CLI's existing behavior.
+        Combine with -WhatIf to get the full candidate list back without removing anything - this is
+        how a GUI populates its selection list before the user picks what to actually remove.
+
         .OUTPUTS
         One result object per item considered: ConfigType, Key, Action (Removed/Skipped/Failed), Reason.
 
@@ -38,7 +46,9 @@
 
         [string]$ManifestPath,
 
-        [switch]$Force
+        [switch]$Force,
+
+        [string[]]$IncludeKeys
     )
 
     # Built-in guardrails: never remove these, even under -Scope All, because doing so can strand
@@ -98,6 +108,13 @@
                 continue
             }
 
+            if ($null -ne $IncludeKeys -and $candidate.Key -notin $IncludeKeys) {
+                $result.Action = 'Skipped'
+                $result.Reason = 'Deselected in UI'
+                $results.Add($result)
+                continue
+            }
+
             try {
                 # ShouldProcess is called here - once per item, but all within this one
                 # Remove-QumuloConfig invocation - rather than inside the inner Remove-Qumulo<Type>
@@ -129,5 +146,9 @@
         }
     }
 
-    return $results
+    Write-Progress -Activity 'QumuloMigrate' -Completed
+
+    # See the matching comment in Import-QumuloConfig: -NoEnumerate keeps a single-result run a real
+    # 1-element collection (with a working .Count) on Windows PowerShell 5.1 too, not just PS7+.
+    Write-Output -NoEnumerate $results
 }

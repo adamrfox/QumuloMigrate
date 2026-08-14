@@ -64,6 +64,10 @@ function Get-QumuloPaginatedList {
 
         .PARAMETER Path
         The first page's path, e.g. '/v1/files/quotas/'.
+
+        .PARAMETER ActivityLabel
+        Human-readable name used only for Write-Progress ("Listing $ActivityLabel..."), e.g.
+        'NFS exports'. Defaults to -Path itself, which is legible enough but not pretty.
     #>
     [CmdletBinding()]
     param(
@@ -73,7 +77,9 @@ function Get-QumuloPaginatedList {
         [Parameter(Mandatory)]
         [string]$Path,
 
-        [string]$WrapperProperty = 'entries'
+        [string]$WrapperProperty = 'entries',
+
+        [string]$ActivityLabel = $Path
     )
 
     $items = [System.Collections.Generic.List[object]]::new()
@@ -87,6 +93,14 @@ function Get-QumuloPaginatedList {
             # link back) turning into an infinite fetch - 500 pages is far beyond any real cluster.
             throw "QumuloMigrate: aborting pagination for '$Path' after 500 pages - paging.next may not be advancing as expected."
         }
+
+        # Not just cosmetic: a listing that needs several pages was exactly the kind of step that
+        # looked "stuck" with nothing to show for it - a GUI reads its own background job's
+        # Write-Progress stream (see Gui\Runspace\Invoke-QumuloGuiJob.ps1) and turns each of these
+        # into a log line in real time.
+        $statusText = "Listing $ActivityLabel on '$($Connection.ClusterName)'..."
+        if ($pageCount -gt 1) { $statusText = "Listing $ActivityLabel on '$($Connection.ClusterName)' (page $pageCount)..." }
+        Write-Progress -Activity 'QumuloMigrate' -Status $statusText
 
         $response = Invoke-QumuloApi -Connection $Connection -Method GET -Path $nextPath
         ($response | ConvertTo-QumuloEntryList -WrapperProperty $WrapperProperty) | ForEach-Object { $items.Add($_) }

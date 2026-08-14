@@ -84,6 +84,46 @@ Describe 'Remove-QumuloConfig backout scoping' {
     }
 }
 
+Describe 'Remove-QumuloConfig -IncludeKeys (GUI per-item selection)' {
+    It 'removes only candidates in -IncludeKeys, tagging the rest Deselected in UI' {
+        InModuleScope QumuloMigrate {
+            $manifestPath = Join-Path $TestDrive 'includekeys.manifest.json'
+            $target = [pscustomobject]@{ ClusterName = 'target'; BaseUri = 'https://target:8000'; Token = 'x' }
+
+            Mock Remove-QumuloNfsExport { }
+            Mock Get-QumuloNfsExport { @(
+                [pscustomobject]@{ id = '1'; export_path = '/data/keep' }
+                [pscustomobject]@{ id = '2'; export_path = '/data/drop' }
+            ) }
+
+            $results = Remove-QumuloConfig -Connection $target -ConfigType NfsExports -Scope All `
+                -ManifestPath $manifestPath -Force -IncludeKeys @('/data/keep')
+
+            ($results | Where-Object { $_.Key -eq '/data/keep' }).Action | Should -Be 'Removed'
+            ($results | Where-Object { $_.Key -eq '/data/drop' }).Action | Should -Be 'Skipped'
+            ($results | Where-Object { $_.Key -eq '/data/drop' }).Reason | Should -Be 'Deselected in UI'
+            Should -Invoke Remove-QumuloNfsExport -Times 1 -Exactly -ParameterFilter { $Id -eq '1' }
+        }
+    }
+
+    It 'still protects the root NFS export even if it happens to be in -IncludeKeys' {
+        InModuleScope QumuloMigrate {
+            $manifestPath = Join-Path $TestDrive 'includekeys-protected.manifest.json'
+            $target = [pscustomobject]@{ ClusterName = 'target'; BaseUri = 'https://target:8000'; Token = 'x' }
+
+            Mock Remove-QumuloNfsExport { }
+            Mock Get-QumuloNfsExport { @([pscustomobject]@{ id = '1'; export_path = '/' }) }
+
+            $results = Remove-QumuloConfig -Connection $target -ConfigType NfsExports -Scope All `
+                -ManifestPath $manifestPath -Force -IncludeKeys @('/')
+
+            $results[0].Action | Should -Be 'Skipped'
+            $results[0].Reason | Should -Be 'Protected default entry'
+            Should -Invoke Remove-QumuloNfsExport -Times 0
+        }
+    }
+}
+
 Describe 'Remove-QumuloConfig confirmation (regression: real-cluster "Yes to All" only suppressed the very next prompt, not the rest of the batch)' {
     It 'decides confirmation once per item at this level and always tells the inner Remove-Qumulo<Type> call to skip its own prompt' {
         InModuleScope QumuloMigrate {

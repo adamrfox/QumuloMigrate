@@ -17,6 +17,7 @@
         'Export-QumuloConfig'
         'Import-QumuloConfig'
         'Remove-QumuloConfig'
+        'Get-QumuloConfigPreview'
         'Invoke-QumuloMigration'
     )
     CmdletsToExport      = @()
