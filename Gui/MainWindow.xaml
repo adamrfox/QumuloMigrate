@@ -444,7 +444,7 @@
                     <Border Grid.Row="1" Style="{StaticResource PanelBorder}">
                         <StackPanel>
                             <TextBlock Text="WRITE TO" Style="{StaticResource SectionLabel}"/>
-                            <Grid MaxWidth="480" HorizontalAlignment="Left">
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
@@ -517,7 +517,7 @@
                     <Border Grid.Row="0" Style="{StaticResource PanelBorder}">
                         <StackPanel>
                             <TextBlock Text="READ FROM" Style="{StaticResource SectionLabel}"/>
-                            <Grid MaxWidth="480" HorizontalAlignment="Left">
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
