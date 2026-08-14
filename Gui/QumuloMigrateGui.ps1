@@ -70,6 +70,25 @@ $Script:ConfigTypeLabels = @{
 $reader = New-Object System.Xml.XmlNodeReader $xamlXml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 
+# Regression, seen directly on a real (smaller/RDP) screen: WindowStartupLocation="CenterScreen"
+# does not clamp - if the window's declared Height is taller than the screen's actual work area,
+# centering it still just centers, which puts a negative Top and pushes the title bar above y=0.
+# The window itself renders fine starting at the top of the screen; there's just no way to see or
+# grab the (very real, never-disabled) title bar to move or close it. Clamp to the work area here,
+# in code, so this can't happen regardless of what size screen this actually runs on - the XAML's
+# own Height/Width are just the *preferred* starting size for a normal-sized screen.
+$workArea = [System.Windows.SystemParameters]::WorkArea
+$margin = 24
+if ($window.Height -gt $workArea.Height - $margin) {
+    $window.Height = [Math]::Max($window.MinHeight, $workArea.Height - $margin)
+}
+if ($window.Width -gt $workArea.Width - $margin) {
+    $window.Width = [Math]::Max($window.MinWidth, $workArea.Width - $margin)
+}
+$window.WindowStartupLocation = 'Manual'
+$window.Left = $workArea.Left + [Math]::Max(0, ($workArea.Width - $window.Width) / 2)
+$window.Top = $workArea.Top + [Math]::Max(0, ($workArea.Height - $window.Height) / 2)
+
 $ctl = @{}
 [regex]::Matches((Get-Content -LiteralPath $XamlPath -Raw), 'x:Name="([^"]+)"') | ForEach-Object {
     $name = $_.Groups[1].Value
@@ -901,6 +920,21 @@ Register-CredentialSync -Components @(
     New-CredentialSyncComponent -ClusterName $ctl.BackoutClusterName -BaseUri $ctl.BackoutBaseUri -FileRadio $ctl.BackoutCredFileRadio -EnterRadio $ctl.BackoutCredEnterRadio -CredPath $ctl.BackoutCredPath -Username $ctl.BackoutUsername -PasswordBox $ctl.BackoutPassword
     New-CredentialSyncComponent -ClusterName $ctl.ImportClusterName -BaseUri $ctl.ImportBaseUri -FileRadio $ctl.ImportCredFileRadio -EnterRadio $ctl.ImportCredEnterRadio -CredPath $ctl.ImportCredPath -Username $ctl.ImportUsername -PasswordBox $ctl.ImportPassword
 )
+
+# ============================================================================
+# Exit
+# ============================================================================
+
+# Belt-and-suspenders: this should never be the *only* way to close the window (the OS titlebar's
+# own close button is still there), but relying solely on window-manager chrome the app doesn't
+# control turned out not to be a safe assumption in every environment this runs in - an explicit,
+# in-app Exit is guaranteed to work regardless of what the OS decorates the window with.
+$ctl.ExitButton.Add_Click({
+    if ($Script:ActiveJobs.Count -and -not (Confirm-QumuloGuiAction -Title 'Exit QumuloMigrate' -Message 'A job is still running. Exit anyway?')) {
+        return
+    }
+    $window.Close()
+}.GetNewClosure())
 
 # ============================================================================
 # Show time

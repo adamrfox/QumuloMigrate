@@ -1,7 +1,7 @@
 <Window
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="QumuloMigrate" Height="820" Width="1180" MinHeight="620" MinWidth="900"
+    Title="QumuloMigrate" Height="700" Width="1180" MinHeight="560" MinWidth="900"
     WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
 
     <Window.Resources>
@@ -626,9 +626,11 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="StatusText" Grid.Column="0" Text="Not connected" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center"/>
                 <TextBlock x:Name="StatusVersion" Grid.Column="1" Text="QumuloMigrate" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource InkFaintBrush}" VerticalAlignment="Center"/>
+                <Button x:Name="ExitButton" Grid.Column="2" Content="Exit" Style="{StaticResource GhostButton}" Padding="10,3" FontSize="11" Margin="16,0,0,0"/>
             </Grid>
         </Border>
     </Grid>
