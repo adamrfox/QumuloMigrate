@@ -34,6 +34,20 @@ just leave `-SourceCredentialPath`/`-TargetCredentialPath` off the commands belo
 prompts for that cluster's credentials interactively instead. The two approaches can be mixed
 per-cluster in the same run.
 
+## GUI
+
+Everything below also works from a native Windows GUI, if the command line isn't your thing — same
+four actions, same underlying module, plus a checkbox next to every discovered item so a run isn't
+all-or-nothing per config type.
+
+- **Double-click `Gui\Launch-QumuloMigrate.cmd`** — works immediately, no setup.
+- **Or run `Gui\New-QumuloMigrateShortcut.ps1` once** to add a "QumuloMigrate" shortcut to your
+  Desktop (pass `-StartMenu` to also add one there) — the shortcut has `-sta` baked into it, so
+  there's nothing to remember at launch time either way.
+- **Or run it directly**: `pwsh -sta -File .\Gui\QumuloMigrateGui.ps1` (the `-sta` is required —
+  PowerShell's WPF support needs it, and the error message without it is a lot less obvious than
+  the flag itself).
+
 ## Usage
 
 All examples use the CLI wrapper, `Scripts\Migrate-QumuloConfig.ps1`. `-ConfigType` accepts any
