@@ -7,7 +7,7 @@
 
     # populate-trustee-names resolves SIDs to friendly names in the response, which is useful for
     # the summary/log output; it's ignored on write, so it's harmless to always request.
-    return Get-QumuloPaginatedList -Connection $Connection -Path '/v3/smb/shares/?populate-trustee-names=true'
+    return Get-QumuloPaginatedList -Connection $Connection -Path '/v3/smb/shares/?populate-trustee-names=true' -ActivityLabel 'SMB shares'
 }
 
 function Get-QumuloSmbShareKey {

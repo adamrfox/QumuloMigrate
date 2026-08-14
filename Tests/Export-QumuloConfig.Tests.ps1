@@ -15,3 +15,34 @@ Describe 'Export-QumuloConfig -Path validation' {
         }
     }
 }
+
+Describe 'Export-QumuloConfig -IncludeKeys' {
+    It 'exports only items whose key is in -IncludeKeys' {
+        InModuleScope QumuloMigrate {
+            $connection = [pscustomobject]@{ ClusterName = 'source'; BaseUri = 'https://source:8000'; Token = 'x' }
+            Mock Get-QumuloNfsExport { @(
+                [pscustomobject]@{ id = '1'; export_path = '/data/keep' }
+                [pscustomobject]@{ id = '2'; export_path = '/data/drop' }
+            ) }
+
+            $result = Export-QumuloConfig -Connection $connection -ConfigType NfsExports -IncludeKeys @('/data/keep')
+
+            $result.NfsExports.Count | Should -Be 1
+            $result.NfsExports[0].export_path | Should -Be '/data/keep'
+        }
+    }
+
+    It 'exports everything when -IncludeKeys is not given, unchanged from before' {
+        InModuleScope QumuloMigrate {
+            $connection = [pscustomobject]@{ ClusterName = 'source'; BaseUri = 'https://source:8000'; Token = 'x' }
+            Mock Get-QumuloNfsExport { @(
+                [pscustomobject]@{ id = '1'; export_path = '/data/a' }
+                [pscustomobject]@{ id = '2'; export_path = '/data/b' }
+            ) }
+
+            $result = Export-QumuloConfig -Connection $connection -ConfigType NfsExports
+
+            $result.NfsExports.Count | Should -Be 2
+        }
+    }
+}

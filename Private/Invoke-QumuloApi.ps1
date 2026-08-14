@@ -18,6 +18,14 @@
 
         .PARAMETER AllowNotFound
         If set, a 404 response returns $null instead of throwing. Useful for existence checks.
+
+        .PARAMETER TimeoutSec
+        Regression: a real run against a real cluster once sat on a single listing call for days
+        with the GUI showing nothing but "Listing quotas..." the entire time - not a pagination loop
+        (that has its own 500-page cap and would have thrown), but one Invoke-RestMethod call that
+        never returned and never errored, because it had no timeout at all. A stalled TCP connection
+        with no timeout waits forever; there is no way to tell "still working" from "never coming
+        back" without one. Defaults to 60s, generous for a single page of even a large listing.
     #>
     [CmdletBinding()]
     param(
@@ -34,6 +42,8 @@
         [object]$Body,
 
         [switch]$AllowNotFound,
+
+        [int]$TimeoutSec = 60,
 
         # Internal guard against infinite re-login loops.
         [switch]$IsRetry
@@ -52,6 +62,7 @@
         Headers     = $headers
         ErrorAction = 'Stop'
     }
+    (Get-QumuloTimeoutParams -TimeoutSec $TimeoutSec).GetEnumerator() | ForEach-Object { $invokeParams[$_.Key] = $_.Value }
 
     if ($PSBoundParameters.ContainsKey('Body') -and $null -ne $Body) {
         # -InputObject (not piping $Body in) is load-bearing: ConvertTo-Json has a well-known quirk

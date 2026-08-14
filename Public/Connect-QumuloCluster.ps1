@@ -104,6 +104,11 @@
         ContentType = 'application/json'
         ErrorAction = 'Stop'
     }
+    # See the matching comments in Invoke-QumuloApi / Get-QumuloTimeoutParams: no timeout means a
+    # stalled connection hangs forever with no way to distinguish "still trying" from "never coming
+    # back" - this call doesn't go through Invoke-QumuloApi (there's no session token yet to send),
+    # so it needs the same treatment applied directly here.
+    (Get-QumuloTimeoutParams -TimeoutSec 60).GetEnumerator() | ForEach-Object { $invokeParams[$_.Key] = $_.Value }
     if ($PSVersionTable.PSVersion.Major -ge 6) {
         $invokeParams.SkipCertificateCheck = $true
     }

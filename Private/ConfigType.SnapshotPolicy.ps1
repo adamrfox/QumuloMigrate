@@ -5,7 +5,7 @@
         [pscustomobject]$Connection
     )
 
-    return Get-QumuloPaginatedList -Connection $Connection -Path '/v3/snapshots/policies/'
+    return Get-QumuloPaginatedList -Connection $Connection -Path '/v3/snapshots/policies/' -ActivityLabel 'snapshot policies'
 }
 
 function Get-QumuloSnapshotPolicyKey {

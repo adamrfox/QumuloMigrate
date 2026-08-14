@@ -61,6 +61,22 @@ Describe 'Connect-QumuloCluster -BaseUri default' {
                 Should -Throw '*must start with https://*'
         }
     }
+
+    It 'passes a timeout to the login call so a stalled connection fails instead of hanging forever (regression: matches the same fix in Invoke-QumuloApi)' {
+        InModuleScope QumuloMigrate {
+            $expectedKeys = (Get-QumuloTimeoutParams -TimeoutSec 999).Keys
+
+            Mock Invoke-RestMethod {
+                foreach ($k in $expectedKeys) {
+                    (Get-Variable -Name $k -ValueOnly -ErrorAction SilentlyContinue) | Should -BeGreaterThan 0
+                }
+                [pscustomobject]@{ bearer_token = 'tok' }
+            }
+
+            $cred = [pscredential]::new('alice', (ConvertTo-SecureString 'pw' -AsPlainText -Force))
+            Connect-QumuloCluster -ClusterName 'old-cluster' -Credential $cred | Out-Null
+        }
+    }
 }
 
 Describe 'Connect-QumuloCluster -CredentialPath validation' {
