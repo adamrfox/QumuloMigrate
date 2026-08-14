@@ -134,6 +134,60 @@ function Register-RememberToggle {
     $RememberCheckbox.Add_Unchecked({ $SavePathPanel.Visibility = 'Collapsed' }.GetNewClosure())
 }
 
+function New-CredentialSyncComponent {
+    # One credential component's controls, bundled for Register-CredentialSync. Deliberately does
+    # NOT include the Remember checkbox/save-path fields - "save this to disk" is a per-tab decision
+    # a user should make explicitly each time, not something that follows silently from typing a
+    # cluster name somewhere else.
+    param($ClusterName, $BaseUri, $FileRadio, $EnterRadio, $CredPath, $Username, $PasswordBox)
+    [pscustomobject]@{
+        ClusterName = $ClusterName; BaseUri = $BaseUri; FileRadio = $FileRadio; EnterRadio = $EnterRadio
+        CredPath = $CredPath; Username = $Username; PasswordBox = $PasswordBox
+    }
+}
+
+function Register-CredentialSync {
+    # Keeps a group of credential components (e.g. every "Source" panel across tabs) in sync: typing
+    # in any one of them immediately mirrors every field to the rest of the group, so a cluster only
+    # has to be entered once no matter how many tabs reference it. $syncing is a shared mutable flag
+    # (a single-key hashtable, not a plain bool - GetNewClosure() snapshots a bool by value, which
+    # would give every handler its own independent copy instead of one shared guard) that stops the
+    # mirrored update on component B from re-triggering a mirror back to A.
+    param([object[]]$Components)
+
+    $syncing = @{ Value = $false }
+
+    foreach ($comp in $Components) {
+        $others = @($Components | Where-Object { $_ -ne $comp })
+
+        $sync = {
+            if ($syncing.Value) { return }
+            $syncing.Value = $true
+            try {
+                foreach ($other in $others) {
+                    $other.ClusterName.Text = $comp.ClusterName.Text
+                    $other.BaseUri.Text = $comp.BaseUri.Text
+                    if ($comp.FileRadio.IsChecked) { $other.FileRadio.IsChecked = $true } else { $other.EnterRadio.IsChecked = $true }
+                    $other.CredPath.Text = $comp.CredPath.Text
+                    $other.Username.Text = $comp.Username.Text
+                    $other.PasswordBox.Password = $comp.PasswordBox.Password
+                }
+            }
+            finally {
+                $syncing.Value = $false
+            }
+        }.GetNewClosure()
+
+        $comp.ClusterName.Add_TextChanged($sync)
+        $comp.BaseUri.Add_TextChanged($sync)
+        $comp.FileRadio.Add_Checked($sync)
+        $comp.EnterRadio.Add_Checked($sync)
+        $comp.CredPath.Add_TextChanged($sync)
+        $comp.Username.Add_TextChanged($sync)
+        $comp.PasswordBox.Add_PasswordChanged($sync)
+    }
+}
+
 function Register-FileBrowse {
     param($Button, $TargetBox, [string]$Filter, [ValidateSet('Open', 'Save')][string]$Mode = 'Open')
     $Button.Add_Click({
@@ -831,6 +885,22 @@ $ctl.ImportRunButton.Add_Click({
         Set-StatusText "Import complete: $($byAction -join ', ')"
     }.GetNewClosure()
 }.GetNewClosure())
+
+# ============================================================================
+# Cross-tab credential sync - entering a cluster's info once fills it in
+# everywhere else that same role (Source/Target) appears
+# ============================================================================
+
+Register-CredentialSync -Components @(
+    New-CredentialSyncComponent -ClusterName $ctl.MigrateSourceClusterName -BaseUri $ctl.MigrateSourceBaseUri -FileRadio $ctl.MigrateSourceCredFileRadio -EnterRadio $ctl.MigrateSourceCredEnterRadio -CredPath $ctl.MigrateSourceCredPath -Username $ctl.MigrateSourceUsername -PasswordBox $ctl.MigrateSourcePassword
+    New-CredentialSyncComponent -ClusterName $ctl.ExportClusterName -BaseUri $ctl.ExportBaseUri -FileRadio $ctl.ExportCredFileRadio -EnterRadio $ctl.ExportCredEnterRadio -CredPath $ctl.ExportCredPath -Username $ctl.ExportUsername -PasswordBox $ctl.ExportPassword
+)
+
+Register-CredentialSync -Components @(
+    New-CredentialSyncComponent -ClusterName $ctl.MigrateTargetClusterName -BaseUri $ctl.MigrateTargetBaseUri -FileRadio $ctl.MigrateTargetCredFileRadio -EnterRadio $ctl.MigrateTargetCredEnterRadio -CredPath $ctl.MigrateTargetCredPath -Username $ctl.MigrateTargetUsername -PasswordBox $ctl.MigrateTargetPassword
+    New-CredentialSyncComponent -ClusterName $ctl.BackoutClusterName -BaseUri $ctl.BackoutBaseUri -FileRadio $ctl.BackoutCredFileRadio -EnterRadio $ctl.BackoutCredEnterRadio -CredPath $ctl.BackoutCredPath -Username $ctl.BackoutUsername -PasswordBox $ctl.BackoutPassword
+    New-CredentialSyncComponent -ClusterName $ctl.ImportClusterName -BaseUri $ctl.ImportBaseUri -FileRadio $ctl.ImportCredFileRadio -EnterRadio $ctl.ImportCredEnterRadio -CredPath $ctl.ImportCredPath -Username $ctl.ImportUsername -PasswordBox $ctl.ImportPassword
+)
 
 # ============================================================================
 # Show time
