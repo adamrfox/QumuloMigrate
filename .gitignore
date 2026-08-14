@@ -11,3 +11,7 @@ TestResults/
 *.user
 Thumbs.db
 .DS_Store
+
+# Shortcuts a user creates locally (e.g. via New-QumuloMigrateShortcut.ps1, or Explorer's own
+# "Create shortcut") are machine-specific (absolute paths baked in) and not source.
+*.lnk
